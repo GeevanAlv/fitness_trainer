@@ -1,0 +1,21 @@
+# Python virtual environment & bytecode
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Generated outputs & temporary files
+outputs/
+*.log
+
+# Large binary weights & generated sample videos (dapat dibuat ulang otomatis via setup_models.py & generate_samples.py)
+models/*.task
+samples/*.mp4
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

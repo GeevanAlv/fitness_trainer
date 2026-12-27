@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fitness Trainer — AI Pose Coach</title>
+  <link rel="stylesheet" href="/static/css/style.css?v=2" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- HEADER SIMPEL: Logo + Pilihan Gerakan + Tombol Suara -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-logo">FT</div>
+        <span class="brand-name">Fitness Trainer</span>
+      </div>
+
+      <nav class="exercise-pills" id="exercisePills" aria-label="Pilih Gerakan">
+        <!-- Diisi otomatis: Bicep Curl | Squat | Push-Up | Shoulder Press | Plank -->
+      </nav>
+
+      <div class="header-right">
+        <button class="chip-btn active" id="btnVoice" title="Suara Pelatih">
+          Suara: ON
+        </button>
+      </div>
+    </header>
+
+    <!-- AREA UTAMA: Layar Kamera Besar + Ringkasan Simpel -->
+    <main class="main-grid">
+      <!-- KIRI: Layar Kamera / Video -->
+      <section class="video-panel">
+        <!-- Baris Kontrol Sumber (Hanya 3 Tombol Simpel) -->
+        <div class="source-bar">
+          <div class="source-buttons">
+            <button class="source-btn active" id="btnModeWebcam">Kamera Live</button>
+            <button class="source-btn" id="btnModeVideo">Video (.mp4)</button>
+            <button class="source-btn" id="btnModeSim">Demo Otomatis</button>
+          </div>
+
+          <!-- Opsi Kontekstual Kecil Sesuai Mode -->
+          <div class="source-options">
+            <!-- Muncul di mode Kamera -->
+            <div id="optWebcam" class="opt-group">
+              <label class="toggle-mini">
+                <input type="checkbox" id="chkMirror" checked />
+                <span>Cermin</span>
+              </label>
+            </div>
+
+            <!-- Muncul di mode Video -->
+            <div id="optVideo" class="opt-group hidden">
+              <label class="btn-outline-sm" for="videoFileInput">
+                Upload Video
+                <input type="file" id="videoFileInput" accept="video/*" hidden />
+              </label>
+              <select id="sampleSelect" class="select-sm"></select>
+              <button class="btn-outline-sm" id="btnLoadSample">Putar Contoh</button>
+            </div>
+
+            <!-- Muncul di mode Demo Otomatis -->
+            <div id="optSim" class="opt-group hidden">
+              <label class="toggle-mini warning-chip">
+                <input type="checkbox" id="chkFaultMode" />
+                <span>Contohkan Postur Salah</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Layar Utama -->
+        <div class="viewport">
+          <video id="videoElement" playsinline></video>
+          <canvas id="overlayCanvas"></canvas>
+
+          <!-- Tampilan Awal yang Bersih -->
+          <div class="welcome-overlay" id="welcomeOverlay">
+            <h2>Siap Mulai Latihan?</h2>
+            <p id="welcomeTip">Pilih gerakan di atas, lalu nyalakan kamera untuk mulai menghitung repetisi otomatis.</p>
+            <div class="welcome-actions">
+              <button class="btn-start" id="btnStartMain">Nyalakan Kamera</button>
+              <button class="btn-ghost" id="btnTryDemo">Lihat Demo Otomatis</button>
+            </div>
+          </div>
+
+          <!-- Satu Banner Feedback Bersih di Atas Video -->
+          <div class="feedback-pill info hidden" id="feedbackPill">
+            <span class="feedback-dot"></span>
+            <span id="feedbackText">Siap mendeteksi postur tubuh</span>
+          </div>
+
+          <!-- Tombol Stop Mengambang Kecil di Pojok Saat Aktif -->
+          <button class="btn-stop-floating hidden" id="btnStopSource">
+            Berhenti
+          </button>
+        </div>
+      </section>
+
+      <!-- KANAN: Kartu Pelatih Minimalis -->
+      <aside class="coach-card">
+        <div class="coach-header">
+          <span class="coach-ex-name" id="activeExName">Bicep Curl</span>
+          <span class="coach-stage" id="activeStage">Siap</span>
+        </div>
+
+        <!-- Angka Utama Besar -->
+        <div class="rep-box">
+          <div class="rep-number" id="repValue">0</div>
+          <div class="rep-label" id="repLabel">Repetisi</div>
+        </div>
+
+        <!-- Progress Gerakan Halus -->
+        <div class="progress-block">
+          <div class="progress-top">
+            <span>Rentang Gerak</span>
+            <strong id="romText">0%</strong>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="romBar" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- 3 Info Ringkas -->
+        <div class="stats-row">
+          <div class="stat-item">
+            <span class="stat-title">Sudut Sendi</span>
+            <strong class="stat-val"><span id="angleVal">0</span>&deg;</strong>
+          </div>
+          <div class="stat-item">
+            <span class="stat-title">Skor Postur</span>
+            <strong class="stat-val"><span id="scoreVal">100</span>%</strong>
+          </div>
+          <div class="stat-item">
+            <span class="stat-title">Kalori</span>
+            <strong class="stat-val"><span id="calVal">0.0</span></strong>
+          </div>
+        </div>
+
+        <!-- Tips Singkat -->
+        <div class="simple-tip">
+          <p id="tipText">Berdiri agak menyamping ke kamera dan jaga siku tetap rapat di pinggang.</p>
+        </div>
+
+        <!-- Tombol Aksi Simpel -->
+        <div class="coach-actions">
+          <button class="btn-action" id="btnReset">Ulangi dari 0</button>
+          <button class="btn-action primary" id="btnSave">Simpan Hasil</button>
+        </div>
+      </aside>
+    </main>
+
+    <!-- DETAIL TEKNIS KULIAH (Disembunyikan agar tidak ribet, bisa dibuka saat presentasi dosen) -->
+    <section class="academic-drawer">
+      <button class="drawer-toggle" id="btnToggleDrawer">
+        <span>Data Teknis Computer Vision &amp; Riwayat Latihan (Untuk Presentasi)</span>
+        <span id="drawerArrow">&#9662;</span>
+      </button>
+
+      <div class="drawer-content hidden" id="drawerContent">
+        <div class="drawer-grid">
+          <!-- Grafik Sudut -->
+          <div class="drawer-box">
+            <div class="box-head">
+              <h3>Grafik Gelombang Sudut Sendi</h3>
+              <span id="fpsInfo" class="muted-tag">0 FPS</span>
+            </div>
+            <canvas id="angleChartCanvas" width="380" height="130"></canvas>
+          </div>
+
+          <!-- Rumus & Vektor -->
+          <div class="drawer-box">
+            <div class="box-head">
+              <h3>Perhitungan Vektor MediaPipe (33 Keypoints)</h3>
+              <select id="modelSelect" class="select-sm">
+                <option value="lite">Model: Lite (Cepat)</option>
+                <option value="full">Model: Full (Akurat)</option>
+              </select>
+            </div>
+            <p class="formula-line">&theta; = arccos( (BA &middot; BC) / (&#8214;BA&#8214; &middot; &#8214;BC&#8214;) )</p>
+            <div class="kv-list">
+              <div><span>Sendi Dianalisis:</span> <strong id="telJoints">-</strong></div>
+              <div><span>Confidence Deteksi:</span> <strong id="telConf">0%</strong></div>
+              <div><span>Dot Product | cos(&theta;):</span> <strong id="telMath">0 | 1.0</strong></div>
+            </div>
+            <div class="drawer-btns">
+              <button class="btn-outline-sm" id="btnScreenshot">Ambil Screenshot (.png)</button>
+              <button class="btn-outline-sm" id="btnExportVideo" disabled>Unduh Video Hasil CV (.mp4)</button>
+            </div>
+            <div id="exportStatus" class="small-note hidden"></div>
+          </div>
+
+          <!-- Riwayat Sesi -->
+          <div class="drawer-box">
+            <div class="box-head">
+              <h3>Riwayat Tersimpan</h3>
+              <div class="inline-btns">
+                <button class="btn-outline-sm" id="btnExportCsv">CSV</button>
+                <button class="btn-outline-sm" id="btnClearHistory">Hapus</button>
+              </div>
+            </div>
+            <div class="mini-table-wrap">
+              <table class="mini-table">
+                <thead>
+                  <tr><th>Gerakan</th><th>Hasil</th><th>Postur</th><th>Kalori</th></tr>
+                </thead>
+                <tbody id="historyBody">
+                  <tr><td colspan="4" class="muted-center">Belum ada riwayat</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <canvas id="captureCanvas" width="640" height="480" hidden></canvas>
+  <script src="/static/js/app.js?v=2"></script>
+</body>
+</html>

@@ -1,0 +1,656 @@
+:root {
+  --bg: #0b1120;
+  --surface: #131c31;
+  --surface-2: #1b2742;
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --green: #10b981;
+  --green-bright: #34d399;
+  --blue: #38bdf8;
+  --amber: #f59e0b;
+  --red: #f43f5e;
+  --radius: 18px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+.app-shell {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 16px 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* HEADER BERSIH */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--green), var(--blue));
+  color: #04131d;
+  font-weight: 800;
+  font-size: 0.9rem;
+  display: grid;
+  place-items: center;
+}
+
+.brand-name {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+
+.exercise-pills {
+  display: flex;
+  gap: 6px;
+  background: var(--surface);
+  padding: 5px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.ex-pill {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.ex-pill:hover {
+  color: var(--text);
+}
+
+.ex-pill.active {
+  background: var(--green);
+  color: #031b14;
+  font-weight: 700;
+}
+
+.chip-btn {
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip-btn.active {
+  color: var(--green-bright);
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+/* GRID UTAMA 2 KOLOM */
+.main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 20px;
+  align-items: stretch;
+}
+
+@media (max-width: 960px) {
+  .main-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* PANEL VIDEO */
+.video-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.source-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.source-buttons {
+  display: flex;
+  gap: 6px;
+  background: var(--bg);
+  padding: 4px;
+  border-radius: 12px;
+}
+
+.source-btn {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  padding: 7px 14px;
+  border-radius: 9px;
+  font-size: 0.83rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.source-btn.active {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.opt-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.toggle-mini {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.warning-chip {
+  background: rgba(245, 158, 11, 0.12);
+  color: #fcd34d;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.btn-outline-sm,
+.select-sm {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 6px 12px;
+  border-radius: 9px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-outline-sm:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9.5;
+  background: #060a14;
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#videoElement {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+#videoElement.mirrored {
+  transform: scaleX(-1);
+}
+
+#overlayCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* OVERLAY SAMBUTAN BERSIH */
+.welcome-overlay {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(27, 39, 66, 0.72), rgba(6, 10, 20, 0.94));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  z-index: 4;
+}
+
+.welcome-overlay h2 {
+  font-size: 1.5rem;
+  margin-bottom: 8px;
+}
+
+.welcome-overlay p {
+  color: var(--muted);
+  font-size: 0.92rem;
+  max-width: 400px;
+  line-height: 1.5;
+  margin-bottom: 22px;
+}
+
+.welcome-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.btn-start {
+  background: var(--green);
+  color: #031b14;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+
+.btn-start:hover {
+  transform: translateY(-1px);
+  background: var(--green-bright);
+}
+
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 12px 20px;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* PILL FEEDBACK TUNGGAL DI ATAS VIDEO */
+.feedback-pill {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(11, 17, 32, 0.86);
+  backdrop-filter: blur(10px);
+  padding: 9px 18px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  z-index: 3;
+  white-space: nowrap;
+  max-width: 92%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.feedback-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--blue);
+  flex-shrink: 0;
+}
+
+.feedback-pill.good .feedback-dot {
+  background: var(--green-bright);
+  box-shadow: 0 0 10px var(--green-bright);
+}
+
+.feedback-pill.warning .feedback-dot {
+  background: var(--amber);
+  box-shadow: 0 0 10px var(--amber);
+}
+
+.feedback-pill.error .feedback-dot {
+  background: var(--red);
+  box-shadow: 0 0 10px var(--red);
+}
+
+.btn-stop-floating {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: rgba(244, 63, 94, 0.9);
+  color: #fff;
+  border: none;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  z-index: 3;
+}
+
+/* KARTU KANAN: MINIMALIS & JELAS */
+.coach-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.coach-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.coach-ex-name {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.coach-stage {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  color: var(--blue);
+}
+
+.rep-box {
+  text-align: center;
+  padding: 18px 12px;
+  background: var(--bg);
+  border-radius: 16px;
+  border: 1px solid var(--border);
+}
+
+.rep-number {
+  font-size: 4.4rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--green-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.rep-label {
+  font-size: 0.88rem;
+  color: var(--muted);
+  margin-top: 8px;
+  font-weight: 600;
+}
+
+.progress-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.progress-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.progress-bar {
+  height: 10px;
+  background: var(--bg);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--blue), var(--green-bright));
+  border-radius: 999px;
+  transition: width 0.08s linear;
+}
+
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.stat-item {
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 11px 8px;
+  text-align: center;
+  border: 1px solid var(--border);
+}
+
+.stat-title {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.stat-val {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.simple-tip {
+  background: rgba(56, 189, 248, 0.07);
+  border-radius: 12px;
+  padding: 11px 13px;
+  font-size: 0.82rem;
+  color: #cbd5e1;
+  line-height: 1.45;
+}
+
+.coach-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.btn-action {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 11px 12px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-action.primary {
+  background: var(--green);
+  color: #031b14;
+  border-color: transparent;
+}
+
+/* LACI DATA TEKNIS BAWAH (TERSEMBUNYI SECARA DEFAULT) */
+.academic-drawer {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.drawer-toggle {
+  width: 100%;
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  padding: 13px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.drawer-toggle:hover {
+  color: var(--text);
+}
+
+.drawer-content {
+  padding: 0 18px 18px;
+  border-top: 1px solid var(--border);
+}
+
+.drawer-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  padding-top: 16px;
+}
+
+@media (max-width: 960px) {
+  .drawer-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.drawer-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.box-head h3 {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.muted-tag {
+  font-size: 0.74rem;
+  color: var(--green-bright);
+}
+
+#angleChartCanvas {
+  width: 100%;
+  height: 125px;
+}
+
+.formula-line {
+  font-family: Consolas, monospace;
+  font-size: 0.8rem;
+  color: #a5b4fc;
+  background: rgba(99, 102, 241, 0.1);
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+.kv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.78rem;
+}
+
+.kv-list div {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+}
+
+.kv-list strong {
+  color: var(--text);
+}
+
+.drawer-btns,
+.inline-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.small-note {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.mini-table-wrap {
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+.mini-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+
+.mini-table th,
+.mini-table td {
+  padding: 6px 6px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.mini-table th {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.muted-center {
+  text-align: center !important;
+  color: var(--muted);
+  padding: 14px !important;
+}
+
+.hidden {
+  display: none !important;
+}

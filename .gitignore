@@ -6,8 +6,9 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# Generated outputs & temporary files
+# Generated outputs, temporary files & local journal draft (kept private for Turnitin)
 outputs/
+jurnal/
 *.log
 
 # Large binary weights & generated sample videos (dapat dibuat ulang otomatis via setup_models.py & generate_samples.py)

@@ -2,10 +2,10 @@
 AI Fitness Trainer - Server Utama Computer Vision (Python + Tornado + MediaPipe + OpenCV)
 -----------------------------------------------------------------------------------------
 Menyediakan:
-- Antarmuka Web Dashboard Modern di http://localhost:8000
-- WebSocket Real-Time (/ws/live) untuk analisis frame Webcam, Video Upload, & Simulasi AI
+- Antarmuka Web Dashboard Modern di http://127.0.0.1:8000
+- WebSocket Real-Time (/ws/live) untuk analisis frame Webcam, Video Upload/Contoh, & Simulasi AI
 - Pemrosesan & Ekspor Video Beranotasi Skeleton CV (/api/export_video)
-- Penyimpanan Riwayat Sesi Latihan (/api/history & /api/save_session)
+- Penyimpanan Permanen Riwayat Sesi Latihan (/api/history) ke outputs/riwayat_latihan.json
 """
 
 from __future__ import annotations
@@ -53,13 +53,17 @@ def load_history() -> List[Dict[str, Any]]:
         return []
 
 
+def write_history(history: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    os.makedirs(OUTPUTS_DIR, exist_ok=True)
+    with open(HISTORY_FILE, "w", encoding="utf-8") as f:
+        json.dump(history[:200], f, ensure_ascii=False, indent=2)
+    return history[:200]
+
+
 def save_history_entry(entry: Dict[str, Any]) -> List[Dict[str, Any]]:
     history = load_history()
     history.insert(0, entry)
-    history = history[:100]
-    with open(HISTORY_FILE, "w", encoding="utf-8") as f:
-        json.dump(history, f, ensure_ascii=False, indent=2)
-    return history
+    return write_history(history)
 
 
 def serialize_keypoints(keypoints: Dict[int, Keypoint]) -> List[Dict[str, Any]]:
@@ -79,22 +83,43 @@ class IndexHandler(tornado.web.RequestHandler):
         index_path = os.path.join(STATIC_DIR, "index.html")
         with open(index_path, "r", encoding="utf-8") as f:
             self.set_header("Content-Type", "text/html; charset=utf-8")
-            self.set_header("Cache-Control", "no-cache")
+            self.set_header("Cache-Control", "no-store, no-cache, must-revalidate")
             self.write(f.read())
 
 
 class CatalogHandler(tornado.web.RequestHandler):
     def get(self) -> None:
         samples = []
+        # Urutkan sesuai urutan katalog latihan agar konsisten di UI
+        ordered_ex_ids = list(EXERCISE_CATALOG.keys())
+        found_files = set()
+
         if os.path.exists(SAMPLES_DIR):
-            for fname in sorted(os.listdir(SAMPLES_DIR)):
-                if fname.lower().endswith((".mp4", ".webm", ".avi", ".mov")):
+            all_files = sorted(os.listdir(SAMPLES_DIR))
+            for ex_id in ordered_ex_ids:
+                expected = f"sampel_{ex_id}.mp4"
+                if expected in all_files:
+                    found_files.add(expected)
+                    ex_name = EXERCISE_CATALOG[ex_id]["name"].replace(" (Tahan Postur)", "")
+                    samples.append({
+                        "filename": expected,
+                        "exercise_id": ex_id,
+                        "url": f"/samples/{expected}",
+                        "label": f"Contoh {ex_name}",
+                    })
+
+            for fname in all_files:
+                if fname not in found_files and fname.lower().endswith((".mp4", ".webm", ".avi", ".mov")):
+                    matched_ex = next((eid for eid in ordered_ex_ids if eid in fname.lower()), "")
                     samples.append({
                         "filename": fname,
+                        "exercise_id": matched_ex,
                         "url": f"/samples/{fname}",
                         "label": fname.replace("_", " ").rsplit(".", 1)[0].title(),
                     })
+
         self.set_header("Content-Type", "application/json; charset=utf-8")
+        self.set_header("Cache-Control", "no-cache")
         self.write(json.dumps({
             "exercises": list(EXERCISE_CATALOG.values()),
             "connections": POSE_CONNECTIONS,
@@ -105,9 +130,11 @@ class CatalogHandler(tornado.web.RequestHandler):
 class HistoryHandler(tornado.web.RequestHandler):
     def get(self) -> None:
         self.set_header("Content-Type", "application/json; charset=utf-8")
-        self.write(json.dumps({"history": load_history()}, ensure_ascii=False))
+        self.set_header("Cache-Control", "no-cache")
+        self.write(json.dumps({"history": load_history(), "file_path": HISTORY_FILE}, ensure_ascii=False))
 
     def post(self) -> None:
+        self.set_header("Content-Type", "application/json; charset=utf-8")
         try:
             body = json.loads(self.request.body.decode("utf-8"))
         except Exception:
@@ -117,32 +144,40 @@ class HistoryHandler(tornado.web.RequestHandler):
 
         action = body.get("action", "add")
         if action == "clear":
-            if os.path.exists(HISTORY_FILE):
-                os.remove(HISTORY_FILE)
+            write_history([])
             self.write({"history": []})
+            return
+
+        if action == "delete":
+            target_id = str(body.get("id", ""))
+            history = [item for item in load_history() if str(item.get("id")) != target_id]
+            updated = write_history(history)
+            self.write({"history": updated})
             return
 
         entry = {
             "id": uuid.uuid4().hex[:8],
-            "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "timestamp": datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S"),
+            "exercise_id": body.get("exercise_id", "bicep_curl"),
             "exercise_name": body.get("exercise_name", "Latihan"),
-            "mode": body.get("mode", "Live Webcam"),
+            "mode": body.get("mode", "Kamera Live"),
             "rep_count": int(body.get("rep_count", 0)),
-            "hold_seconds": float(body.get("hold_seconds", 0.0)),
+            "good_reps": int(body.get("good_reps", 0)),
+            "imperfect_reps": int(body.get("imperfect_reps", 0)),
+            "hold_seconds": round(float(body.get("hold_seconds", 0.0)), 1),
             "is_isometric": bool(body.get("is_isometric", False)),
             "avg_form_score": int(body.get("avg_form_score", 100)),
-            "calories": float(body.get("calories", 0.0)),
+            "calories": round(float(body.get("calories", 0.0)), 2),
             "duration_sec": int(body.get("duration_sec", 0)),
         }
         updated = save_history_entry(entry)
-        self.set_header("Content-Type", "application/json; charset=utf-8")
         self.write(json.dumps({"history": updated, "saved": entry}, ensure_ascii=False))
 
 
 class ExportVideoHandler(tornado.web.RequestHandler):
     """
     Memproses file video (.mp4 / .avi / .webm) secara penuh menggunakan OpenCV + MediaPipe
-    dan menghasilkan file video baru dengan overlay skeleton & HUD statistik repetisi.
+    dan menghasilkan file video H.264 baru dengan overlay skeleton & HUD statistik repetisi.
     """
 
     def post(self) -> None:
@@ -181,7 +216,6 @@ class ExportVideoHandler(tornado.web.RequestHandler):
         width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)) or 640
         height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) or 480
 
-        # Batasi resolusi maksimum 960px agar pemrosesan cepat dan ringan
         if width > 960:
             scale = 960.0 / width
             width = 960
@@ -248,7 +282,8 @@ class LivePoseWebSocket(tornado.websocket.WebSocketHandler):
         self.model_variant = "lite"
         self.detector: Optional[PoseDetector] = PoseDetector(model_variant=self.model_variant)
         self.analyzer = ExerciseAnalyzer("bicep_curl")
-        self.sim_start = time.monotonic()
+        self.sim_t_sec: float = 0.0
+        self.sim_last_wall: Optional[float] = None
 
     def on_message(self, message: str | bytes) -> None:
         try:
@@ -262,7 +297,8 @@ class LivePoseWebSocket(tornado.websocket.WebSocketHandler):
             ex_id = data.get("exercise")
             if ex_id:
                 self.analyzer.set_exercise(ex_id)
-                self.sim_start = time.monotonic()
+                self.sim_t_sec = 0.0
+                self.sim_last_wall = None
 
             new_model = data.get("model")
             if new_model in ("lite", "full") and new_model != self.model_variant:
@@ -279,7 +315,8 @@ class LivePoseWebSocket(tornado.websocket.WebSocketHandler):
 
         elif msg_type == "reset":
             self.analyzer.reset()
-            self.sim_start = time.monotonic()
+            self.sim_t_sec = 0.0
+            self.sim_last_wall = None
             empty_state = self.analyzer.update({})
             self.write_message(json.dumps({
                 "type": "result",
@@ -291,15 +328,23 @@ class LivePoseWebSocket(tornado.websocket.WebSocketHandler):
         elif msg_type == "simulate_tick":
             t0 = time.perf_counter()
             fault_mode = bool(data.get("fault_mode", False))
-            t_sec = time.monotonic() - self.sim_start
+            speed = float(data.get("speed", 1.0))
+            now = time.monotonic()
+            if self.sim_last_wall is None:
+                dt = 0.036
+            else:
+                dt = min(0.12, max(0.0, now - self.sim_last_wall))
+            self.sim_last_wall = now
+            self.sim_t_sec += dt * max(0.25, min(2.5, speed))
+
             keypoints = generate_simulated_keypoints(
                 self.analyzer.exercise_id,
-                t_sec=t_sec,
+                t_sec=self.sim_t_sec,
                 width=640,
                 height=480,
                 fault_mode=fault_mode,
             )
-            analysis = self.analyzer.update(keypoints)
+            analysis = self.analyzer.update(keypoints, timestamp_sec=self.sim_t_sec)
             inf_ms = round((time.perf_counter() - t0) * 1000.0, 1)
             self.write_message(json.dumps({
                 "type": "result",
